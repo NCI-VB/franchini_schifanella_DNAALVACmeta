@@ -163,7 +163,7 @@ phen_long <- list_of_raw[["data"]] %>%
     dplyr::filter(!is.na(amount))%>%
   arrange(Sample_ID, Specimen, variable, weeks_n) %>%
   group_by(Sample_ID, Specimen, variable) %>%
-  ### NEW: explicitly pull the Baseline value for this Sample_ID/Specimen/
+  ### explicitly pull the Baseline value for this Sample_ID/Specimen/
   ### variable group, rather than assuming it's row 1 after sorting. If no
   ### Baseline row exists in the group at all (e.g. studyD for olink),
   ### amount[Time_Point == "Baseline"][1] is NA, so FC/delta become NA for
@@ -683,8 +683,7 @@ ncol_agevsweight <- 3
 ```{r weightsAndDates, results='asis', fig.width=10}
 
 ## Reads: grouping_var_name, grouping_var_label, group_levels_order,
-## naive_group_level, group_colors_base -- set by whichever prep
-## chunk (A or B) ran immediately before this.
+## naive_group_level, group_colors_base 
 ##
 ## Produces, using {grouping_var_name} as the grouping variable:
 ##   1. Weight at first challenge, by group (+ sex-split, + naive)
@@ -1297,10 +1296,6 @@ ncol_agevsweight <- 4
 
 
 
-
-
-
-
 ## Supp Figure 3 (mixed models) {.tabset}
 
 ### vs survival {.tabset}
@@ -1308,21 +1303,11 @@ ncol_agevsweight <- 4
 test effect of Sex, Adjuvant, Weight, Age on survival 
 
 
-
-This chunk replaces the need for `testSex` + `modelCoxbyAgeWeight` (and their `_outputtables` chunks) to run before `forestplots`. It pulls together only the data objects, covariate-centering logic, and helper functions that `build_covariate_panel()` / `build_interaction_panel()` actually consume.
-
-Insert this as a new chunk, e.g. right before `forestplots`, named `forestplots_prep` with `include = FALSE` (no visible output needed):
-
-
 ``` {r forestplots_prep, include=FALSE}
 
 ## ============================================================
 ## Minimal data/function prep needed to produce the TOA forest plots
-## in the `forestplots` chunk. Consolidated out of the old
-## `testSex` + `modelCoxbyAgeWeight` chunks (and their `_outputtables`
-## companions), which built up individual m1-m17 / mw*/mc*/mi* Cox
-## models + LRTs for the "run models"/"output tables" sub-tabs that
-## are no longer shown -- only the forest-plot machinery is kept here.
+## in the `forestplots` chunk. 
 ## ============================================================
 
 ## --------------------------------------------------------
@@ -1756,8 +1741,7 @@ build_interaction_panel <- function(data,
 
 ## --------------------------------------------------------
 ## 5. Covariate label lookup and covariate-set definitions per
-## contrast (unchanged from the original testSex/modelCoxbyAgeWeight
-## chunks' covariate-set definitions).
+## contrast 
 ## --------------------------------------------------------
 covariate_labels_full <- c(
   Sex        = "Sex",
@@ -1886,7 +1870,7 @@ build_covariate_panel <- function(data,
         "<0.001",
         formatC(p.value, digits = 3, format = "f")
       ),
-      sig        = p.value < 0.05   ### NEW
+      sig        = p.value < 0.05   
     )
 
   ## --- UpSet membership matrix ---
@@ -2088,7 +2072,7 @@ build_interaction_panel <- function(data,
               "<0.001",
               formatC(p.value, digits = 3, format = "f")
             ),
-            sig          = p.value < 0.05   ### NEW
+            sig          = p.value < 0.05   
           )
       })
     })
@@ -2648,7 +2632,7 @@ y_axis_size <- 10
 
 ```
 
-### Fig2AB,E-I: Differences between groups {.tabset}
+### Fig2AB,F-J: Differences between groups {.tabset}
 
 MW test
 
@@ -3890,18 +3874,42 @@ summary_df <- list_of_plotted[[paste0(fig_name_to_use, "_diff_amount")]] %>%
   ### arrange
   dplyr::arrange(variable,Group,Time)
 
+
+
+
+
   #### DT needs hex codes
 to_hex <- function(x) grDevices::rgb(t(grDevices::col2rgb(x)), maxColorValue = 255)
+
+hex_to_rgba <- function(hex, alpha = 1) {
+  rgb <- grDevices::col2rgb(hex)
+  sprintf("rgba(%d,%d,%d,%.3f)", rgb[1, ], rgb[2, ], rgb[3, ], alpha)
+}
+
+
+  ########## now add to suppTables xlsx file
+  blend_with_white <- function(hex, alpha) {
+  # hex: character vector of "#RRGGBB"
+  # alpha: numeric vector in [0,1] same length as hex
+  stopifnot(length(hex) == length(alpha))
+
+  rgb <- grDevices::col2rgb(hex)              # 3 x N
+  alpha <- pmin(pmax(alpha, 0), 1)            # clamp
+
+  # apply alpha per column
+  blended <- sweep(rgb, 2, alpha, `*`) + sweep(matrix(255, 3, ncol(rgb)), 2, (1 - alpha), `*`)
+  blended <- round(blended)
+
+  sprintf("#%02X%02X%02X", blended[1, ], blended[2, ], blended[3, ])
+}
+
+
 
 group_colors_to_use_hex <- c(DNA = to_hex("darkorange1"),
                          ALVAC = to_hex("turquoise3"))
 
 
 
-hex_to_rgba <- function(hex, alpha = 1) {
-  rgb <- grDevices::col2rgb(hex)
-  sprintf("rgba(%d,%d,%d,%.3f)", rgb[1, ], rgb[2, ], rgb[3, ], alpha)
-}
 
 time_levels <- levels(summary_df$Time)
 nT <- length(time_levels)
@@ -3953,21 +3961,6 @@ to_print <- summary_df2 %>%
   cat(' \n \n') ### this is the key!
   
   
-  ########## now add to suppTables xlsx file
-  blend_with_white <- function(hex, alpha) {
-  # hex: character vector of "#RRGGBB"
-  # alpha: numeric vector in [0,1] same length as hex
-  stopifnot(length(hex) == length(alpha))
-
-  rgb <- grDevices::col2rgb(hex)              # 3 x N
-  alpha <- pmin(pmax(alpha, 0), 1)            # clamp
-
-  # apply alpha per column
-  blended <- sweep(rgb, 2, alpha, `*`) + sweep(matrix(255, 3, ncol(rgb)), 2, (1 - alpha), `*`)
-  blended <- round(blended)
-
-  sprintf("#%02X%02X%02X", blended[1, ], blended[2, ], blended[3, ])
-}
 
 # alpha by time (only baseline timepoint lighter)
 time_levels <- levels(summary_df$Time)
@@ -4061,7 +4054,7 @@ openxlsx::addStyle(
 ```
 
 
-### Fig 2D: Compare peptides {.tabset}
+### Fig 2DE: Compare peptides {.tabset}
 
 ```{r studiesUsedTable__Peps___Fig2Abs, ref.label=c('studiesUsedTable')}
 ```
@@ -4119,6 +4112,10 @@ peptides_only <- list_of_vars[[paste0(curr_var_set)]][startsWith(list_of_vars[[p
     
     
     ### collect means
+    
+    
+      cat("#### ",paste0(" line plot"),"\n")
+  cat('\n')
      
    p <- ggplot(full_df_long, aes(x = var_simp, y = value, 
                                   color = Group_f
@@ -4162,14 +4159,153 @@ peptides_only <- list_of_vars[[paste0(curr_var_set)]][startsWith(list_of_vars[[p
     plot(p)
          cat("\n")
   cat(' \n \n') ### this is the key!
+```
+
+
+
+```{r ODheatmap, results='asis', fig.height=6, fig.width=10}
+  
+  
+     
+      cat("#### ",paste0(" Fig 2D: heatmap {.active} "),"\n")
+  cat('\n')
+  
+  
+  
+  annotation_col <- full_df_long %>%
+    dplyr::select(Sample_ID, Group_f, AdjSex) %>%
+    unique() %>% 
+    dplyr::arrange(Group_f, AdjSex) %>% 
+    column_to_rownames("Sample_ID")
+     
+
+  df_for_plot <- full_df_long %>% 
+    ### only columns needed
+    dplyr::select(Sample_ID, var_simp, value) %>%
+    dplyr::mutate(value = na_if(value, 0)) %>% ### set to NA so will be black
+    tidyr::pivot_wider(names_from = Sample_ID, values_from = value) %>%
+    column_to_rownames("var_simp")
+
+ annotation_colors <- list()
+ annotation_colors[["Group_f"]] <- group_colors_to_use
+annotation_colors[["AdjSex"]] <- c("Alum_Male"="skyblue","Alum_Female"="pink","ALFQA_Male"="skyblue4","ALFQA_Female"="pink4")
+
+    mycols <- grDevices::colorRampPalette(c("purple3","deepskyblue3","green","yellow"))(1000)
+      range <- 4
+      breakscale <- c(0,seq(0.01*range,.99*range, length.out=length(mycols)-1),1*range)
+      
+      
+      annotation_col2 <- annotation_col %>% 
+        dplyr::mutate(group_adjsex = paste0(as.character(Group_f),"__",as.character(AdjSex)))
+
+      gaps_dfcol <- data.frame(table(annotation_col2$group_adjsex)) %>%
+        dplyr::mutate(group = str_before_first(as.character(Var1),"__"),
+                      group = factor(group, names(group_colors_to_use)),
+                      adjsex = str_after_first(as.character(Var1),"__"),
+                      adjsex = factor(adjsex, names(adjSex_shape_vec))) %>%
+        dplyr::arrange(group, adjsex) %>%
+        dplyr::mutate(cumsum = cumsum(Freq))     
+      
+      
+   
+      hc <-
+        pheatmap::pheatmap(df_for_plot[,rownames(annotation_col)],
+                 scale="none", 
+                 na_col = "black",
+                 cluster_cols=FALSE, 
+                 cluster_rows = FALSE,
+                 fontsize_row = 7,
+                 fontsize_col = 7,
+                 gaps_col =unique(gaps_dfcol$cumsum),
+                 #gaps_row = gaps_row_to_use,
+                 col=mycols, breaks=breakscale, 
+                 clustering_method="ward.D2",
+                 annotation_col = annotation_col, 
+                # annotation_row = curr_ann_row,
+                 annotation_colors = annotation_colors)
+      
+      hc
 
  
-
      cat("\n")
   cat(' \n \n') ### this is the key!
+  
+  list_of_plotted[[paste0(fig_name_to_use,"_PepOD")]] <- df_for_plot[,rownames(annotation_col)]
 
 
 ```
+
+
+
+
+```{r ODnonzeroPeptides, results='asis', fig.height=4, fig.width=7}
+
+### number of peptides with non-zero (and non-NA) OD for each animal
+nonzero_df <- full_df_long %>%
+  dplyr::group_by(Sample_ID, Group_f, AdjSex) %>%
+  dplyr::summarise(n_nonzero = sum(!is.na(value) & value != 0), .groups = "drop")
+
+nonzero_stat_test <- nonzero_df %>%
+  rstatix::wilcox_test(n_nonzero ~ Group_f) %>%
+  dplyr::filter(p < 0.05) %>%
+  rstatix::add_xy_position(x = "Group_f") %>%
+  dplyr::mutate(y.position = y.position + 0.05 * diff(range(nonzero_df$n_nonzero)))
+
+cat("#### ", paste0("Fig 2E: non-zero peptides"), "\n")
+cat("\n")
+
+p <- ggplot(nonzero_df, aes(x = Group_f, y = n_nonzero)) +
+  geom_violin(aes(fill = Group_f, color = Group_f),
+              alpha = 0.6, #scale = "width", 
+              trim = TRUE) +
+    stat_summary(fun = median, geom = "crossbar", width = 0.5, linewidth = 0.4, color = "black") +
+  scale_fill_manual(name = "Vaccine (color)", values = group_colors_to_use, guide = "none") +
+  scale_color_manual(name = "Vaccine (color)", values = group_colors_to_use, guide = "none") +
+  ggnewscale::new_scale_fill() +
+  ggnewscale::new_scale_color() +
+  ggbeeswarm::geom_beeswarm(
+    aes(fill = Group_f, color = Group_f, shape = AdjSex),
+    corral = "random", corral.width = 0.8,
+    cex = 3, size = 3.2, stroke = 0.9, alpha = 0.9
+  ) +
+  scale_fill_manual(name = "Vaccine (color)", values = group_colors_to_use, guide = "none") +
+  scale_color_manual(name = "Vaccine (color)", values = group_colors_to_use, guide = "none") +
+  scale_shape_manual(name = "Adjuvant/Sex (shape)", values = adjSex_shape_vec) +
+  guides(shape = guide_legend(override.aes = list(fill = "grey50", color = "black"))) +
+  ylab("Number of non-zero peptides") +
+  scale_y_continuous(breaks = seq(0,5,1)) +
+  theme_bw() +
+  theme(
+    legend.position = "right",
+    axis.ticks.x = element_blank(),
+    axis.title.x = element_blank(),
+    axis.title.y = element_text(size = 12),
+    axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+    panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
+    panel.border = element_blank(), axis.line = element_line(colour = "black")
+  )
+
+if (nrow(nonzero_stat_test) > 0) {
+  p <- p + ggpubr::stat_pvalue_manual(nonzero_stat_test, label = "p", tip.length = 0.01)
+}
+
+plot(p)
+
+cat("\n")
+cat(' \n \n')
+
+
+ list_of_plotted[[paste0(fig_name_to_use,"_NumPeptides")]] <- nonzero_df %>%
+   dplyr::arrange(Group_f,AdjSex)
+
+
+
+```
+
+
+
+
+
 
 ### (prep for Figure 10 / Supp Figure 16) Association with TOA {.tabset}
 
@@ -5920,7 +6056,7 @@ for(curr_ds in ds_to_use){
 
 ```{r Fig3_setVars}
 fig_name_to_use <- "Fig3"
-supptab_name <- "SuppTable2"
+supptab_name <- "SuppTable2a"
 ### set variables
 curr_var_set <- "ADCC_columns"
 ### set dataset
@@ -8714,6 +8850,11 @@ label for p < `r paste0(label_p_min)`
 
 
 
+
+
+
+
+
 ### Fig 9B: Association with TOA (DNA or ALVAC animals) {.tabset}
 
 Excludes ALVAC/Alum female1 (VB042), since had additional intervention
@@ -8767,6 +8908,628 @@ fig_name_to_use <- "Fig9B"
 
 
 
+## Supp Figure 12ABC (CD3+ CD20+ in RM) {.tabset}
+
+```{r SuppFig12CD3CD20_setVars}
+fig_name_to_use <- "SuppFig12A"
+supptab_name <- "SuppTable9"
+### set variables
+curr_var_set <- "CD3CD20"
+### set dataset
+ds_to_use <- c("amount") #c("amount","FC","delta")
+### scatterplot for non-sig variables too?
+plot_not_sig <- "no"
+num_columns_for_plot <- 3
+cex_for_beeswarm <- 2
+y_axis_size <- 10 
+
+### studies shown in this figure, in display order
+studies_for_fig <- c("studyA1","studyA2","studyE","studyF")
+
+### p-value adjustment for Dunn's test --> don't do it
+dunn_adjust_method <- "none"
+
+
+
+### trim to only the variables for this fig
+  curr_phen_long <- phen_long %>%
+    dplyr::filter(variable %in% list_of_vars[[paste0(curr_var_set)]]) %>%
+### baseline and week 13 (RM)
+  dplyr::filter(Time_Point %in% c("Baseline","wk13_14")) %>%
+    ### remove naive animals
+    dplyr::filter(!grepl("Naive",Group)) %>%
+  dplyr::mutate(
+    ### platform / adjuvant / sex parsed from Group (e.g. "DNA_ALFQA_male")
+    Platform = ifelse(grepl("^DNA",Group),"DNA","ALVAC"),
+    Adjuvant = ifelse(grepl("ALFQA",Group),"ALFQA","Alum"),
+    AdjSex   = paste0(Adjuvant,"_",Sex),
+    TimeLab  = ifelse(Time_Point == "Baseline","Baseline","Week 13/14"),
+    ### 8 groups: baseline studies first, then week 13 studies
+    ## sort by time, then study
+    x_group  = factor(paste(TimeLab, studyLetterForMS, sep = "__"),
+                      levels = c(paste("Baseline", studies_for_fig, sep = "__"),
+                                 paste("Week 13/14", studies_for_fig, sep = "__"))),
+    ### sort by study, then time
+    ### order: by study, then Baseline before Week 13/14
+    # x_group  = factor(paste(TimeLab, studyLetterForMS, sep = "__"),
+    #                   levels = unlist(lapply(studies_for_fig, function(s)
+    #                     paste(c("Baseline", "Week 13/14"), s, sep = "__")))),
+    x_num    = as.numeric(x_group),
+    is_baseline = Time_Point == "Baseline"
+  )
+
+
+```
+
+### `r paste0(fig_name_to_use)` {.tabset}
+
+```{r SuppFig12CD3CD20, results='asis'}
+
+cat(" CD3+CD20+ frequency (Baseline vs Week 13)\n\n")
+
+
+
+plot_df <- curr_phen_long %>%
+  dplyr::filter(!is.na(amount))
+
+### --- stats: all 28 pairwise comparisons ---
+### same study, baseline vs week 13 -> paired Wilcoxon signed-rank (same animals)
+### all other pairs -> unpaired Wilcoxon rank-sum (different animals)
+grp_levels <- levels(plot_df$x_group)
+pair_grid  <- t(combn(grp_levels, 2))
+
+dun <- purrr::map_dfr(seq_len(nrow(pair_grid)), function(i){
+  g1 <- pair_grid[i, 1]; g2 <- pair_grid[i, 2]
+  d1 <- plot_df %>% dplyr::filter(x_group == g1) %>% dplyr::select(Sample_ID, v1 = amount)
+  d2 <- plot_df %>% dplyr::filter(x_group == g2) %>% dplyr::select(Sample_ID, v2 = amount)
+  same_study <- sub(".*__", "", g1) == sub(".*__", "", g2)
+
+  if (same_study) {
+    dd  <- dplyr::inner_join(d1, d2, by = "Sample_ID")   # animals with both timepoints
+    res <- wilcox.test(dd$v1, dd$v2, paired = TRUE, exact = TRUE)
+    tibble::tibble(group1 = g1, group2 = g2, test = "Wilcoxon signed-rank (paired)",
+                   n1 = nrow(dd), n2 = nrow(dd),
+                   statistic = unname(res$statistic), p_raw = res$p.value)
+  } else {
+    res <- wilcox.test(d1$v1, d2$v2, exact = TRUE)
+    tibble::tibble(group1 = g1, group2 = g2, test = "Wilcoxon rank-sum (unpaired)",
+                   n1 = nrow(d1), n2 = nrow(d2),
+                   statistic = unname(res$statistic), p_raw = res$p.value)
+  }
+}) %>%
+  dplyr::mutate(p_adj_bonferroni = p.adjust(p_raw, method = "bonferroni"),
+                p_adj_holm       = p.adjust(p_raw, method = "holm"),
+                p_adj_BH         = p.adjust(p_raw, method = "BH"))
+
+min_raw_p <- signif(min(dun$p_raw), 4)
+
+sig_pairs <- dun %>% dplyr::filter(p_raw < 0.05) %>%
+  dplyr::mutate(pair = paste(group1, "vs", group2)) %>% dplyr::pull(pair)
+
+fig_title <- if (all(dun$p_raw >= 0.05)) {
+  paste0("CD3+CD20+ cell frequencies did not differ significantly among the eight study-by-time-point groups\n",
+         "(pairwise Wilcoxon tests, signed-rank for same-animal baseline vs week 13 and rank-sum otherwise; all unadjusted p>",
+         min_raw_p, ").")
+} else {
+  paste0("CD3+CD20+ cell frequencies among the eight study-by-time-point groups\n",
+         "(pairwise Wilcoxon tests, p raw shown when < 0.05).")
+}
+
+
+### --- colors / shapes (reuses adjSex_shape_vec from `setScheme`) ---
+platform_cols <- c("DNA" = "darkorange1", "ALVAC" = "turquoise3")
+plot_df <- plot_df %>%
+  dplyr::mutate(pt_fill = ifelse(is_baseline, "white", unname(platform_cols[Platform])),
+                pt_col  = unname(platform_cols[Platform]))
+
+medians <- plot_df %>%
+  dplyr::group_by(x_num) %>%
+  dplyr::summarise(med = median(amount, na.rm = TRUE), .groups = "drop")
+
+
+study_labs <- rep(studies_for_fig, 2)
+ 
+# ### one bracket + label per study, under the axis - if sorting by study first
+# study_labs <- rep(c("Baseline", "Wk 13/14"), length(studies_for_fig))
+# study_brk <- tibble::tibble(study = studies_for_fig,
+#                             x1 = 2 * seq_along(studies_for_fig) - 1 - 0.3,
+#                             x2 = 2 * seq_along(studies_for_fig) + 0.3,
+#                             xm = 2 * seq_along(studies_for_fig) - 0.5)
+
+### ---- brackets for significant pairs (raw p < 0.05) ----
+sig_df <- dun %>%
+  dplyr::filter(p_raw < 0.05) %>%
+  dplyr::mutate(x1 = match(group1, grp_levels),
+                x2 = match(group2, grp_levels),
+                label = ifelse(p_raw < 0.001, "p<0.001", paste0("p=", signif(p_raw, 2)))) %>%
+  ### short brackets lowest, longer ones stacked above
+  dplyr::arrange(x2 - x1, x1) %>%
+  dplyr::mutate(y = max(plot_df$amount, na.rm = TRUE) + 4 + 6 * (dplyr::row_number() - 1))
+
+ymax_plot <- if (nrow(sig_df) > 0) max(100, max(sig_df$y) + 8) else 100
+
+
+
+### omnibus across the 4 baseline groups (independent animals, so valid)
+kw_base <- rstatix::kruskal_test(plot_df %>% dplyr::filter(is_baseline), amount ~ studyLetterForMS)
+## also run among post
+kw_post <- rstatix::kruskal_test(plot_df %>% dplyr::filter(!is_baseline), amount ~ studyLetterForMS)
+
+
+cat("Baseline Kruskal-Wallis across", length(studies_for_fig), "studies: H(", kw_base$df, ")=",
+    round(as.numeric(kw_base$statistic), 2), ", p=", signif(kw_base$p, 2), "\n\n")
+
+cat("Week 13/14 Kruskal-Wallis across", length(studies_for_fig), "studies: H(", kw_post$df, ")=",
+    round(as.numeric(kw_post$statistic), 2), ", p=", signif(kw_post$p, 2), "\n\n")
+
+p <- ggplot(plot_df, aes(x = x_num, y = amount)) +
+  ggbeeswarm::geom_beeswarm(aes(shape = AdjSex, fill = pt_fill, color = pt_col),
+                            size = 2.8, stroke = 0.9, cex = cex_for_beeswarm) +
+  geom_segment(data = medians,
+               aes(x = x_num - 0.4, xend = x_num + 0.4, y = med, yend = med),
+               inherit.aes = FALSE, linewidth = 0.8) +
+    ### significance brackets
+  geom_segment(data = sig_df, aes(x = x1, xend = x2, y = y, yend = y),
+               inherit.aes = FALSE, linewidth = 0.4) +
+  geom_segment(data = sig_df, aes(x = x1, xend = x1, y = y - 1.5, yend = y),
+               inherit.aes = FALSE, linewidth = 0.4) +
+  geom_segment(data = sig_df, aes(x = x2, xend = x2, y = y - 1.5, yend = y),
+               inherit.aes = FALSE, linewidth = 0.4) +
+  geom_text(data = sig_df, aes(x = (x1 + x2) / 2, y = y + 2, label = label),
+            inherit.aes = FALSE, size = 3) +
+  scale_shape_manual(values = adjSex_shape_vec, guide = "none") +
+  scale_fill_identity() +
+  scale_color_identity() +
+  scale_x_continuous(breaks = 1:8, labels = study_labs, 
+                     limits = c(0.4, 8.6)) +
+  scale_y_continuous(breaks = seq(0, 100, 20)) +
+  ylab("frequency of CD3+CD20+ cells") + xlab(NULL) +
+  ggtitle(fig_title) +
+  # ### timepoint brackets for when sorting by timepoint first
+    annotate("segment", x = c(0.7, 0.7, 4.3), xend = c(4.3, 0.7, 4.3),
+           y = c(-17, -17, -17), yend = c(-17, -14, -14)) +
+  annotate("segment", x = c(4.7, 4.7, 8.3), xend = c(8.3, 4.7, 8.3),
+           y = c(-17, -17, -17), yend = c(-17, -14, -14)) +
+  annotate("text", x = 2.5, y = -22, label = "BASELINE", size = 4) +
+  annotate("text", x = 6.5, y = -22, label = "WEEK13/14", size = 4) +
+  # ### study brackets and labels under the paired time points
+  # geom_segment(data = study_brk, aes(x = x1, xend = x2, y = -17, yend = -17),
+  #              inherit.aes = FALSE) +
+  # geom_segment(data = study_brk, aes(x = x1, xend = x1, y = -17, yend = -14),
+  #              inherit.aes = FALSE) +
+  # geom_segment(data = study_brk, aes(x = x2, xend = x2, y = -17, yend = -14),
+  #              inherit.aes = FALSE) +
+  # geom_text(data = study_brk, aes(x = xm, y = -23, label = study),
+  #           inherit.aes = FALSE, size = 4) +
+  coord_cartesian(ylim = c(0, ymax_plot), clip = "off") +
+  theme_bw() +
+  theme(panel.grid = element_blank(), panel.border = element_blank(),
+        axis.line = element_line(colour = "black"),
+        plot.title = element_text(size = 9, face = "bold"),
+        axis.text = element_text(size = y_axis_size),
+        plot.margin = margin(5, 5, 35, 5))
+
+print(p)
+cat("\n\n")
+
+### ---- save plotted data + stats  ----
+plotted_data_df <- plot_df %>%
+  dplyr::transmute(variable,
+                   Time = factor(TimeLab, c("Baseline","Week 13/14")),
+                   Sample_ID = paste0("m", Sample_ID),
+                   value = amount,
+                   studyLetterForMS,
+                   Group_ignoreALFQA = factor(Platform, c("DNA","ALVAC")),
+                   Sex, AdjSex)
+
+stats_data_df <- dun 
+
+list_of_plotted[[paste0(fig_name_to_use,"_diff_",ds_to_use)]] <- plotted_data_df
+list_of_stats[[paste0(fig_name_to_use,"_diff_",ds_to_use)]]   <- stats_data_df
+
+
+### ---- table of all pairwise comparisons, printed below the plot ----
+cat("\n\n Pairwise comparisons (all 28)\n\n")
+
+pw_tab <- stats_data_df %>%
+  dplyr::mutate(
+    group1 = stringr::str_replace_all(group1, "__", " | "),
+    group2 = stringr::str_replace_all(group2, "__", " | "),
+    sig_raw = dplyr::case_when(p_raw < 0.001 ~ "***",
+                               p_raw < 0.01  ~ "**",
+                               p_raw < 0.05  ~ "*",
+                               TRUE          ~ "ns")
+  ) %>%
+  dplyr::arrange(p_raw) %>%
+  dplyr::select(group1, group2, test, n1, n2, statistic, p_raw, sig_raw,
+                p_adj_bonferroni, p_adj_holm, p_adj_BH)
+
+pw_dt <- pw_tab %>%
+  DT::datatable(
+    rownames = FALSE,
+    extensions = "Buttons",
+    options = list(
+      dom = "Blfrtip",
+      buttons = c("copy", "csv", "excel", "pdf", "print"),
+      iDisplayLength = 28,
+      lengthMenu = list(c(10, 28, -1), c(10, 28, "All")),
+      order = list(list(which(names(pw_tab) == "p_raw") - 1, "asc"))
+    )) %>%
+  DT::formatSignif(c("statistic", "p_raw", "p_adj_bonferroni", "p_adj_holm", "p_adj_BH"),
+                   digits = 3) %>%
+  ### highlight rows significant on the raw p-value
+  DT::formatStyle("p_raw", target = "row",
+                  backgroundColor = DT::styleInterval(0.05, c("#FFF3B0", "white")),
+                  fontWeight      = DT::styleInterval(0.05, c("bold", "normal")))
+
+print(htmltools::tagList(pw_dt))
+cat("\n")
+cat(' \n \n') ### this is the key!
+
+cat("\n")
+cat(' \n \n') ### this is the key!
+
+```
+
+
+
+
+
+### `r paste0(supptab_name)` : with `r paste0(fig_name_to_use)`
+
+```{r suppTable_SuppFig2CD3CD20, results='asis'}
+summary_df <- list_of_plotted[[paste0(fig_name_to_use, "_diff_amount")]] %>%
+  dplyr::mutate(Group = as.character(Group_ignoreALFQA)) %>%
+  dplyr::group_by(Time, Group, studyLetterForMS, variable) %>%
+  dplyr::summarise(
+    n_withData = sum(!is.na(value)),
+    n_NoData   = sum(is.na(value)),
+    min    = min(value, na.rm = TRUE),
+    max    = max(value, na.rm = TRUE),
+    mean   = mean(value, na.rm = TRUE),
+    median = median(value, na.rm = TRUE),
+    sd     = sd(value, na.rm = TRUE),
+    .groups = "drop") %>%
+  dplyr::arrange(variable, Time, studyLetterForMS)
+
+
+
+
+group_colors_to_use_hex <- c(DNA = to_hex("darkorange1"), ALVAC = to_hex("turquoise3"))
+time_levels <- levels(summary_df$Time)
+alpha_by_time <- setNames(rep(1, length(time_levels)), time_levels)
+alpha_by_time[["Baseline"]] <- 0.25
+
+summary_df2 <- summary_df %>%
+  dplyr::mutate(Group_Time = paste(studyLetterForMS, Time, sep = " | "),
+                rgba = hex_to_rgba(group_colors_to_use_hex[Group],
+                                   alpha_by_time[as.character(Time)]))
+group_time_rgba <- setNames(summary_df2$rgba, summary_df2$Group_Time)
+
+to_print <- summary_df2 %>%
+  DT::datatable(
+    extensions = "Buttons",
+    options = list(
+      dom = "Blfrtip",
+      buttons = c("copy", "csv", "excel", "pdf", "print"),
+      iDisplayLength = 25,
+      lengthMenu = list(c(10,25,50,-1), c(10,25,50,"All")),
+      columnDefs = list(
+        list(visible = FALSE, targets = which(names(summary_df2) == "Group_Time")),
+        list(visible = FALSE, targets = which(names(summary_df2) == "rgba")))
+    )) %>%
+  DT::formatStyle("Group_Time", target = "row",
+                  backgroundColor = DT::styleEqual(names(group_time_rgba), unname(group_time_rgba)))
+print(htmltools::tagList(to_print))
+cat("\n")
+cat(' \n \n') ### this is the key!
+
+########## add to suppTables xlsx
+summary_df_xlsx <- summary_df %>%
+  dplyr::mutate(fill_hex = blend_with_white(hex   = group_colors_to_use_hex[Group],
+                                            alpha = alpha_by_time[as.character(Time)]))
+
+sheet_nm <- paste0(supptab_name,"_with",fig_name_to_use)
+openxlsx::addWorksheet(suppTables_wb, sheet_nm)
+openxlsx::writeData(suppTables_wb, sheet = sheet_nm,
+                    x = summary_df_xlsx %>% dplyr::select(-fill_hex), withFilter = TRUE)
+
+fill_map <- summary_df_xlsx %>%
+  dplyr::mutate(excel_row = dplyr::row_number() + 1) %>%
+  dplyr::group_by(fill_hex) %>%
+  dplyr::summarise(rows = list(excel_row), .groups = "drop")
+
+for (k in seq_len(nrow(fill_map))) {
+  openxlsx::addStyle(suppTables_wb, sheet = sheet_nm,
+                     style = openxlsx::createStyle(fgFill = fill_map$fill_hex[k]),
+                     rows = unlist(fill_map$rows[k]),
+                     cols = 1:(ncol(summary_df_xlsx) - 1),
+                     gridExpand = TRUE, stack = TRUE)
+}
+openxlsx::freezePane(suppTables_wb, sheet = sheet_nm, firstRow = TRUE)
+openxlsx::setColWidths(suppTables_wb, sheet = sheet_nm,
+                       cols = 1:(ncol(summary_df_xlsx) - 1), widths = "auto")
+openxlsx::addStyle(suppTables_wb, sheet = sheet_nm,
+                   style = openxlsx::createStyle(textDecoration = "bold"),
+                   rows = 1, cols = 1:(ncol(summary_df_xlsx) - 1),
+                   gridExpand = TRUE, stack = TRUE)
+```
+
+
+
+
+
+
+```{r SuppFig2CD3CD20_baselineEst, results='asis', fig.width=7, fig.height=3.5}
+
+
+fig_name_to_use <- "SuppFig12B"
+cat("\n\n### ", paste0(fig_name_to_use),"\n\n")
+
+cat("\n\n Baseline comparability (effect sizes)\n\n")
+
+base_df    <- plot_df %>% dplyr::filter(is_baseline)
+base_pairs <- t(combn(studies_for_fig, 2))
+
+est_df <- purrr::map_dfr(seq_len(nrow(base_pairs)), function(i){
+  s1 <- base_pairs[i, 1]; s2 <- base_pairs[i, 2]
+  x <- base_df$amount[base_df$studyLetterForMS == s1]
+  y <- base_df$amount[base_df$studyLetterForMS == s2]
+
+  w <- wilcox.test(x, y, conf.int = TRUE, conf.level = 0.95, exact = TRUE)
+
+  tibble::tibble(study1 = s1, study2 = s2, n1 = length(x), n2 = length(y),
+                 diff_HL   = unname(w$estimate),      # Hodges-Lehmann median difference (x - y)
+                 ci95_low  = w$conf.int[1],
+                 ci95_high = w$conf.int[2],
+                 ### largest |difference| within the 95% CI
+                 max_abs_diff = max(abs(w$conf.int)),
+                 p_raw     = w$p.value,
+                 ### probability that a random animal from study1 exceeds one from study2
+                 prob_superiority = unname(w$statistic) / (length(x) * length(y)))
+})
+
+overall_bound <- signif(max(est_df$max_abs_diff), 3)
+
+cat("All baseline pairwise 95% confidence intervals lie within ±", overall_bound,
+    " percentage points.\n\n", sep = "")
+
+list_of_plotted[[paste0(fig_name_to_use, "_baselineEst")]] <- est_df
+list_of_stats[[paste0(fig_name_to_use, "_baselineEst")]] <- est_df
+
+### forest plot
+est_plot_df <- est_df %>%
+  dplyr::mutate(pair = paste(study1, "vs", study2),
+                pair = factor(pair, rev(unique(pair))))
+
+p_est <- ggplot(est_plot_df, aes(y = pair, x = diff_HL)) +
+  geom_vline(xintercept = 0, color = "grey60") +
+  geom_errorbar(aes(xmin = ci95_low, xmax = ci95_high), orientation = "y", width = 0.2) +
+  geom_point(size = 2.5) +
+    scale_x_continuous(breaks = seq(-20, 20, 5)) +
+  xlab("baseline difference in CD3+CD20+ (percentage points, 95% CI)") + ylab(NULL) +
+  ggtitle("Baseline differences between studies") +
+  theme_bw() +
+  theme(panel.grid = element_blank(), plot.title = element_text(size = 10, face = "bold"))
+print(p_est)
+cat("\n\n")
+
+est_dt <- est_df %>%
+  DT::datatable(rownames = FALSE, extensions = "Buttons",
+                options = list(dom = "Bt", buttons = c("copy", "csv", "excel"),
+                               iDisplayLength = 10)) %>%
+  DT::formatSignif(c("diff_HL","ci95_low","ci95_high","max_abs_diff","p_raw","prob_superiority"),
+                   digits = 3)
+print(htmltools::tagList(est_dt))
+cat("\n")
+cat(' \n \n') ### this is the key!
+```
+
+
+
+
+
+### SuppFig12C: CD3+CD20+ (baseline, post, delta, FC) vs TOA within DNA or ALVAC {.tabset}
+
+Spearman correlation with TOA_adj, DNA and ALVAC animals tested separately. Excludes ALVAC/Alum female1 (VB042), since had additional intervention. Post = week 13/14; delta = post - baseline; FC = 100 * post / baseline.
+
+```{r SuppFig12CD3CD20_vsTOA_prep}
+fig_name_to_use <- "SuppFig12C"
+curr_var_set <- "CD3CD20"
+cor_method <- "spearman"
+Corr_name_base <- "VsTOA"
+group_var_to_use <- "Group_ignoreALFQA"
+group_colors_to_use <- c("DNA"="darkorange1",
+                         "ALVAC"="turquoise3")
+post_time_point <- "wk13_14"
+### plot scatterplot for non-sig variables too? ("yes" = all, "no" = only if p<0.05 in either group)
+plot_not_sig <- "yes"
+
+### metric name -> label shown in the tab / y axis
+metric_labels <- c("Baseline" = "Baseline",
+                   "Post"     = "Post (wk13/14)",
+                   "delta"    = "Delta (post - baseline)",
+                   "FC"       = "FC (% of baseline)")
+
+### same animal filters as TOA_prep
+curr_phen_long <- phen_long %>%
+  dplyr::filter(variable %in% list_of_vars[[paste0(curr_var_set)]]) %>%
+  dplyr::filter(!grepl("Naive",Group)) %>%
+  dplyr::filter(Group != "ALVAC_Alum_female1") %>%
+  dplyr::filter(Time_Point %in% c("Baseline", post_time_point)) %>%
+  dplyr::filter(!is.na(TOA_adj))
+
+### one long df: one row per animal x variable x metric
+curr_vsTOA_long <- dplyr::bind_rows(
+  curr_phen_long %>% dplyr::filter(Time_Point == "Baseline")       %>% dplyr::mutate(metric = "Baseline", value = amount),
+  curr_phen_long %>% dplyr::filter(Time_Point == post_time_point)  %>% dplyr::mutate(metric = "Post",     value = amount),
+  curr_phen_long %>% dplyr::filter(Time_Point == post_time_point)  %>% dplyr::mutate(metric = "delta",    value = delta),
+  curr_phen_long %>% dplyr::filter(Time_Point == post_time_point)  %>% dplyr::mutate(metric = "FC",       value = FC)
+) %>%
+  dplyr::filter(!is.na(value)) %>%
+  dplyr::mutate(
+    var_comp = paste0(variable,"__",Specimen),
+    Group_f = factor(!!rlang::sym(group_var_to_use), names(group_colors_to_use)),
+    ALFQA_only = factor(str_after_first(Group_simp,"_"), c("Alum","ALFQA")),
+    Sex = factor(Sex, c("Male","Female")),
+    AdjSex = factor(paste0(as.character(ALFQA_only),"_",as.character(Sex)),
+                    names(adjSex_shape_vec)),
+    is_baseline = metric == "Baseline",
+    pt_fill = get_point_fill(Group_f, is_baseline, group_colors_to_use),
+    pt_border = get_point_border(Group_f, is_baseline, group_colors_to_use),
+    TOA_adj = as.numeric(TOA_adj)
+  ) %>%
+  dplyr::filter(!is.na(Group_f))
+```
+
+```{r SuppFig12CD3CD20_vsTOA, results='asis', fig.height=5, fig.width=10}
+
+### legend grabber (same as in AssocWithTOA)
+g_legend <- function(a.gplot){
+  tmp <- ggplot_gtable(ggplot_build(a.gplot))
+  leg <- which(sapply(tmp$grobs, function(x) x$name) == "guide-box")
+  tmp$grobs[[leg]]}
+
+for(curr_metric in names(metric_labels)){
+  cat("#### ",paste0(metric_labels[[curr_metric]]," {.tabset}"),"\n")
+  cat('\n')
+
+  metric_df <- curr_vsTOA_long %>% dplyr::filter(metric == curr_metric)
+
+  #### correlation with TOA, each group separately, each variable separately
+  corr_df_combo <- metric_df %>%
+    dplyr::group_by(var_comp, Group_f) %>%
+    dplyr::group_modify(~{
+      n <- nrow(.x)
+      if(n >= 3 && length(unique(.x$value)) > 1 && length(unique(.x$TOA_adj)) > 1){
+        ct <- suppressWarnings(cor.test(.x$value, .x$TOA_adj, method = cor_method, exact = FALSE))
+        tibble::tibble(n = n, R_value = unname(ct$estimate), raw_p = ct$p.value)
+      }else{
+        tibble::tibble(n = n, R_value = NA_real_, raw_p = NA_real_)
+      }
+    }) %>%
+    dplyr::ungroup() %>%
+    ## adj p for multiple comparisons by BH over variables (within group)
+    dplyr::group_by(Group_f) %>%
+    dplyr::mutate(adj_p = p.adjust(raw_p, method = "BH")) %>%
+    dplyr::ungroup() %>%
+    dplyr::mutate(
+      dir = ifelse(R_value > 0 & raw_p < 0.05, "up",
+                   ifelse(R_value < 0 & raw_p < 0.05, "down", "not_sig")),
+      Group = as.character(Group_f),
+      Metric = curr_metric) %>%
+    dplyr::select(Metric, var_comp, Group, n, R_value, raw_p, adj_p, dir)
+
+  ### save stats
+  list_of_stats[[paste0(fig_name_to_use,"_",Corr_name_base,"_",curr_metric)]] <- corr_df_combo
+
+  ### which variables to plot
+  vars_to_plot <- if(plot_not_sig == "yes"){
+    unique(corr_df_combo$var_comp)
+  }else{
+    unique(corr_df_combo$var_comp[which(corr_df_combo$raw_p < 0.05)])
+  }
+
+  if(length(vars_to_plot) == 0){
+    cat(" ",paste0("no variables with p < 0.05"),"\n")
+    cat('\n')
+  }
+
+  plotted_data_df <- data.frame()
+
+  for(i in vars_to_plot){
+    cat("##### ",paste0(str_replace_all(i,"__"," | ")," {.active}"),"\n")
+    cat('\n')
+
+    y_line1 <- str_replace_all(str_before_first(i,"__"),"_"," ")
+    y_line2 <- paste0(str_after_first(i,"__"),", ",metric_labels[[curr_metric]])
+
+       curr_df_to_plot <- metric_df %>%
+      dplyr::filter(var_comp == i)
+
+    ### "DNA: R = , p = , n = " label for a group
+    stat_lab <- function(g){
+      s <- corr_df_combo %>% dplyr::filter(var_comp == i, Group == g)
+      paste0(g,": R = ",signif(s$R_value,2),", p = ",signif(s$raw_p,2),", n = ",s$n)
+    }
+
+    ### one lm line per group, in the group color (skipped if <3 points)
+    smooth_layers <- lapply(names(group_colors_to_use), function(g){
+      d <- curr_df_to_plot %>% dplyr::filter(Group_f == g)
+      if(nrow(d) >= 3){
+        geom_smooth(data = d, aes(x = TOA_adj, y = value),
+                    color = group_colors_to_use[[g]], se = FALSE,
+                    method = "lm", formula = y ~ x)
+      }
+    })
+    smooth_layers <- Filter(Negate(is.null), smooth_layers)
+
+    p <- ggplot(curr_df_to_plot, aes(y = value, x = TOA_adj)) +
+      smooth_layers +
+      geom_point(aes(shape = AdjSex, fill = pt_fill, color = pt_border),
+                 size = 5, stroke = 1, alpha = 0.9) +
+      scale_fill_identity() +
+      scale_color_identity() +
+      scale_shape_manual(name = paste0("Adjuvant/Sex (shape)"), values = adjSex_shape_vec, drop = FALSE) +
+      guides(shape = guide_legend(override.aes = list(fill = "grey70", colour = "black", size = 4))) +
+      scale_x_continuous(breaks = seq(0,12),
+                         limits = c(0,12),
+                         ## for no expansion beyond limits
+                         expand = c(0,1)) +
+      ylab(paste0(y_line1,"\n",y_line2)) +
+      labs(title    = stat_lab(names(group_colors_to_use)[1]),
+           subtitle = stat_lab(names(group_colors_to_use)[2])) +
+      theme_bw() +
+      theme(legend.position = "right",
+            panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
+            panel.border = element_blank(),
+            axis.line = element_line(colour = "black",lineend = "square"),
+            axis.title = element_text(size = 15),
+            axis.text = element_text(size = 15),
+            plot.title    = element_text(size = 15, color = group_colors_to_use[1]),
+            plot.subtitle = element_text(size = 15, color = group_colors_to_use[2]))
+
+    gridExtra::grid.arrange(p + theme(legend.position = "none"),
+                            g_legend(p),
+                            ncol = 2, widths = c(4, 1))
+
+    cat("\n")
+    cat(' \n \n') ### this is the key!
+
+    plotted_data_df <- rbind(plotted_data_df,
+                             metric_df %>%
+                               dplyr::filter(var_comp == i) %>%
+                               dplyr::transmute(Metric = metric, var_comp, Sample_ID = paste0("m",Sample_ID),
+                                                TOA_adj, value, Group_f, AdjSex))
+  }
+
+  list_of_plotted[[paste0(fig_name_to_use,"_",Corr_name_base,"_",curr_metric)]] <- plotted_data_df
+
+  ### stats table
+  cat("##### ",paste0("stats {.tabset}"),"\n")
+  cat('\n')
+  corr_dt <- corr_df_combo %>%
+    dplyr::arrange(raw_p) %>%
+    DT::datatable(
+      rownames = FALSE,
+      extensions = "Buttons",
+      options = list(dom = "Blfrtip",
+                     buttons = c("copy", "csv", "excel", "pdf", "print"),
+                     iDisplayLength = 25,
+                     lengthMenu = list(c(10,25,50,-1), c(10,25,50,"All")))) %>%
+    DT::formatSignif(c("R_value","raw_p","adj_p"), digits = 3) %>%
+    DT::formatStyle("raw_p", target = "row",
+                    backgroundColor = DT::styleInterval(0.05, c("#FFF3B0", "white")),
+                    fontWeight      = DT::styleInterval(0.05, c("bold", "normal")))
+  print(htmltools::tagList(corr_dt))
+
+  cat("\n")
+  cat(' \n \n') ### this is the key!
+}
+
+cat("\n")
+cat(' \n \n') ### this is the key!
+```
 
 
 
@@ -9065,11 +9828,11 @@ assess_testability <- function(design_df) {
     Platform_x_Sex           = platform_x_sex_ok,
     Platform_Sex_confounded  = platform_sex_confounded,
     Platform_x_Adjuvant      = platform_x_adjuvant_ok,
-    Platform_Adjuvant_confounded = platform_adjuvant_confounded,     ### NEW
+    Platform_Adjuvant_confounded = platform_adjuvant_confounded,   
     Sex_Adjuvant_confounded  = sex_adjuvant_confounded,
     Sex_Adjuvant_detail      = sex_adjuvant_detail,
     Joint_PlatformSexAdjuvant_testable = joint_sex_adjuvant_testable,
-    min_studies_per_cell     = min_studies_per_cell,                 ### NEW
+    min_studies_per_cell     = min_studies_per_cell,               
     Platform_x_WeightAge     = weight_age_ok,
     Sex_main_effect          = sex_main_effect_ok
   )
@@ -9804,7 +10567,7 @@ filter_sig_analytes_interaction <- function(results_df, category_name, ds_type, 
 
   if (nrow(df) == 0) return(NULL)
 
-  ## NEW: same override mechanism as filter_sig_analytes()
+  ##  same override mechanism as filter_sig_analytes()
   if (!is.null(analytes_override)) {
     analytes_with_hit <- intersect(analytes_override, unique(as.character(df$analyte)))
   } else {
@@ -10345,7 +11108,7 @@ assemble_grid_forest_layout <- function(df_filtered, y_var, color_var, color_sca
   }
 
   ## --------------------------------------------------------
-  ## NEW: dedicated x-axis title row, spanning the full width
+  ##  dedicated x-axis title row, spanning the full width
   ## (grid column + all data columns), placed in the row immediately
   ## after the last panel row. Built as a minimal ggplot with just the
   ## x-axis title text so patchwork can align/collect it like a normal
@@ -10418,7 +11181,7 @@ plot_category_forest <- function(df_filtered, category_name, ds_type,
     ncol              = ncol,
     is_interaction    = FALSE,
     use_grid          = use_grid,
-    all_analytes      = all_analytes   ### NEW
+    all_analytes      = all_analytes   
   )
 
   p_combined +
@@ -10473,7 +11236,7 @@ plot_category_forest_interaction <- function(df_filtered, category_name, ds_type
     is_interaction       = TRUE,
     covariate_color_vec  = covariate_color_vec,
     use_grid             = use_grid,
-    all_analytes         = all_analytes   ### NEW
+    all_analytes         = all_analytes  
   )
 
 p_combined +
@@ -10495,12 +11258,12 @@ p_combined +
 ##                            (unchanged from before: filter_sig_analytes /
 ##                            plot_category_forest)
 ##   "Interaction effect" -- does a covariate MODIFY the Platform effect?
-##                            (NEW: filter_sig_analytes_interaction /
+##                            (filter_sig_analytes_interaction /
 ##                            plot_category_forest_interaction)
 ## --------------------------------------------------------
 
 nonTOA_all_results <- list()
-nonTOA_all_results_interaction <- list()   ## NEW: collect interaction results too
+nonTOA_all_results_interaction <- list()   ## collect interaction results too
 
 for (curr_category in names(nonTOA_category_vars)) {
 
@@ -10530,12 +11293,12 @@ for (curr_category in names(nonTOA_category_vars)) {
 
     n_total_analytes <- length(unique(cat_results$analyte[cat_results$dataset_type == curr_ds]))
 
-    ## NEW: compute the shared analyte list ONCE, from both main-effect
+    ## compute the shared analyte list ONCE, from both main-effect
     ## and interaction results together, so both sub-tabs below use the
     ## exact same set -- an analyte significant in either panel now
     ## appears in both, with the non-significant panel simply showing
     ## its (non-significant) rows rather than being omitted entirely.
-## NEW: get_shared_sig_analytes() now returns a list with the union
+## get_shared_sig_analytes() now returns a list with the union
     ## plus the main-only / interaction-only / both breakdown
     shared_hits <- get_shared_sig_analytes(
       main_results_df        = cat_results,
@@ -10634,7 +11397,7 @@ nonTOA_results_combined <- dplyr::bind_rows(nonTOA_all_results) %>%
 
 list_of_stats[["nonTOA_PlatformWeightAge_lm"]] <- nonTOA_results_combined
 
-## NEW: combined interaction results table
+## combined interaction results table
 nonTOA_results_combined_interaction <- dplyr::bind_rows(nonTOA_all_results_interaction)
 
 if (nrow(nonTOA_results_combined_interaction) > 0) {
@@ -10972,9 +11735,7 @@ as.data.frame(test_spec) %>%
 ## (rank(value) then lm()), for consistency with Mann-Whitney framing.
 ## Assumes build_analyte_lm_data(), animal_platform_df, and
 ## covariate_labels_nonTOA already exist in the environment from the
-## main Rmd run -- this chunk is meant to be pasted in and run after
-## that pipeline has executed (or after loading the saved list_of_stats
-## objects + re-deriving animal_platform_df/build_analyte_lm_data).
+## main Rmd run 
 ## ============================================================
 
 # library(dplyr)
@@ -11848,7 +12609,7 @@ res <- followup_out$results %>%
     int_sig = !is.na(interaction_p) & interaction_p < 0.05
   )
 
-## ---- NEW: explicit display order for categories -----------------------
+## ----  explicit display order for categories -----------------------
 ## Edit this vector to control category order in the "sort by category"
 ## heatmap pass. Any category present in the data but NOT listed here
 ## gets appended at the end (alphabetically), so nothing silently
@@ -11864,7 +12625,7 @@ category_display_order <- c(
   "Cytokines/Chemokines (Panel D - TSLP set)"
 )
 
-## ---- NEW: analyte -> category lookup, then join onto res -------------
+## ---- analyte -> category lookup, then join onto res -------------
 ## category lives on main_all/int_all (one row per analyte x dataset_type
 ## x model), not on followup_out$results, so build a simple one-row-per-
 ## analyte lookup and join it in. If an analyte appears in more than one
@@ -11895,12 +12656,12 @@ res <- res %>%
   dplyr::left_join(analyte_category_lookup, by = "analyte") %>%
   dplyr::mutate(
     category = dplyr::coalesce(category, "(uncategorized)"),
-    ## NEW: factor with the explicit display order, so arrange(category, ...)
+    ## factor with the explicit display order, so arrange(category, ...)
     ## downstream sorts by this order instead of alphabetically
     category = factor(category, levels = c(category_levels_full, "(uncategorized)"))
   )
 
-## ---- NEW: untestable category x covariate lookup ----
+## ----  untestable category x covariate lookup ----
 ## nonTOA_category_vars splits some analyte_categories groupings finer
 ## than testability_table does (e.g. "ADCC/Ab only" + "V2peptides" vs
 ## testability_table's single "ADCC/Ab/V2pep only"; "Cytokines/Chemokines
@@ -12005,7 +12766,7 @@ cat_cols <- dplyr::bind_rows(lapply(names(strat_level_orders), function(v)
   data.frame(strat_var = v, col_lab = paste0(v, ": ", strat_level_orders[[v]]))))
 cont_cols <- data.frame(strat_var = continuous_covariate_vars, col_lab = "slope per SD")
 
-## ---- NEW: category lookup keyed by row_lab, for use inside complete_grid ----
+## ----  category lookup keyed by row_lab, for use inside complete_grid ----
 row_lab_category_lookup <- res %>%
   dplyr::distinct(row_lab, category)
 
@@ -12022,7 +12783,7 @@ complete_grid <- function(cols, dat) {
       panel   = factor(strat_var, levels = panel_levels),
       stars   = dplyr::coalesce(stars, ""),
       int_sig = dplyr::coalesce(int_sig, FALSE),
-      ## NEW: untestable is a property of (category, strat_var), not of
+      ##  untestable is a property of (category, strat_var), not of
       ## whether this particular row/col combo got a fitted model -- so
       ## re-derive it here from category_covariate_untestable directly,
       ## rather than relying on the join above (which would leave NA for
@@ -12072,7 +12833,7 @@ timepoint_colors <- c(
   "FC"       = "#4D4D00"
 )
 
-## NEW: "category" added as a third sort option alongside "timepoint"
+##: "category" added as a third sort option alongside "timepoint"
 ## and "analyte". Sorting by category groups all analytes in the same
 ## category together (in whatever order dplyr::arrange gives factors/
 ## strings -- alphabetical for character columns), and WITHIN each
@@ -12089,7 +12850,7 @@ timepoint_colors <- c(
 for(curr_sortcol in c("timepoint","analyte","category")){
   cat("#### ", "sort by ", curr_sortcol, " ", "\n\n")
 
-  ## NEW: for "category", the secondary sort key is analyte
+  ## for "category", the secondary sort key is analyte
   ## (alphabetical within category); otherwise keep prior behavior
   ## (timepoint <-> analyte as each other's secondary key)
   if (curr_sortcol == "category") {
@@ -12098,7 +12859,7 @@ for(curr_sortcol in c("timepoint","analyte","category")){
     other_col <- setdiff(c("timepoint", "analyte"), curr_sortcol)
   }
 
-  ## NEW: for "category", add a THIRD-level tiebreaker (timepoint) so
+  ## for "category", add a THIRD-level tiebreaker (timepoint) so
   ## that within the same category + same analyte, rows still land in
   ## a stable, sensible order (Baseline -> Post -> Delta -> FC) rather
   ## than whatever incidental order they appeared in upstream data.
@@ -12142,7 +12903,7 @@ for(curr_sortcol in c("timepoint","analyte","category")){
   ## Two boundary types now tracked:
   ##   - category_change: unchanged -- inserts a blank spacer ROW and
   ##     drives the existing THICK line (spacer_ypos)
-  ##   - analyte_change (within the same category): NEW -- no spacer row
+  ##   - analyte_change (within the same category): no spacer row
   ##     inserted (keeps heatmap height unchanged), just records a
   ##     half-integer y-position for a THIN line between the two analytes
   spacer_levels <- character(0)
@@ -12220,7 +12981,7 @@ sidebar <- ggplot(row_meta) +
                     expand = expansion(add = c(max_label_width * 0.17, 0.6))) +
   scale_y_discrete(drop = FALSE) +
   geom_hline(yintercept = spacer_ypos, color = "grey30", linewidth = 0.6) +
-  ## NEW: thin line between analytes within the same category
+  ##  thin line between analytes within the same category
   geom_hline(yintercept = analyte_spacer_ypos, color = "grey70", linewidth = 0.25) +
   coord_cartesian(clip = "off") +
   theme_void() +
@@ -12272,7 +13033,7 @@ sidebar <- ggplot(row_meta) +
                 inherit.aes = FALSE, color = "grey20", linewidth = 0.5, alpha = 0.85) +
     scale_y_discrete(labels = NULL, drop = FALSE) +
     geom_hline(yintercept = spacer_ypos, color = "grey30", linewidth = 0.6) +
-    ## NEW: thin line between analytes within the same category
+    ##  thin line between analytes within the same category
     geom_hline(yintercept = analyte_spacer_ypos, color = "grey70", linewidth = 0.25) +
     facet_grid(cols = vars(panel), scales = "free_x", space = "free_x") +
 labs(x = NULL, y = NULL,
@@ -13004,7 +13765,6 @@ get_TOAcov_covariate_set <- function(analyte, ds_type, plat) {
 ## programmatically: TRUE if this exact test would already have
 ## flagged the analyte as a TOA correlate.
 ##
-## *** MATCHED EXACTLY TO THE EXISTING AssocWithTOA CHUNK: ***
 ## psych::corr.test(method="spearman", use="pairwise", adjust="none",
 ## ci=FALSE), with signif(x,7) pre-rounding on both inputs -- NOT
 ## base R stats::cor.test. cor_method is re-set to "spearman" here
@@ -14227,7 +14987,11 @@ p_sidebar <- ggplot(row_meta_full) +
 TOA_tabs <- names(list_of_stats)[grepl("TOA",names(list_of_stats))]
 TOA_tabs <- TOA_tabs[!grepl("Baseline",TOA_tabs)] ### remove since redundant
 TOA_tabs <- TOA_tabs[!grepl("VsSelf",TOA_tabs)] ### remove since redundant
+TOA_tabs <- names(list_of_stats)[grepl("TOA",names(list_of_stats))]
+TOA_tabs <- TOA_tabs[!grepl("Baseline",TOA_tabs)] ### remove since redundant
+TOA_tabs <- TOA_tabs[!grepl("VsSelf",TOA_tabs)] ### remove since redundant
 TOA_tabs <- TOA_tabs[!grepl("nonTOA",TOA_tabs)] ### remove Cox/lm covariate results (no raw_p column)
+TOA_tabs <- TOA_tabs[!grepl("^SuppFig12",TOA_tabs)] ### remove Supp Fig 12 tabs (not part of this summary)
 
 ## extra safety net: only keep tabs that actually have a raw_p column,
 ## in case other unrelated tables ever slip through the name-matching above
@@ -14533,8 +15297,7 @@ ann_pval_level <- 0.01
 
 sheet_nm8 <- "SuppTable8_withFig10"
 
-supptab8_df <- list_of_stats[["Fig10_VsSelfTOA__"]] %>%
-  tibble::rownames_to_column("rowname")
+supptab8_df <- tibble::rownames_to_column(list_of_stats[["Fig10_VsSelfTOA__"]], "rowname")
 
 openxlsx::addWorksheet(suppTables_wb, sheet_nm8)
 
@@ -14545,19 +15308,18 @@ openxlsx::writeData(
   withFilter = TRUE
 )
 
-  to_print <- sheet_nm8 %>%
-      DT::datatable(extensions = 'Buttons',
-                    options = list(dom = 'Blfrtip',
-                                   buttons = c('copy', 'csv', 'excel', 'pdf', 'print'),
-                                   iDisplayLength = 25,
-                                   lengthMenu = list(c(10,25,50,-1),
-                                                     c(10,25,50,"All"))))
-    
-    
-    to_print
-    #) , height = "100%", width = "100%")
-    print(htmltools::tagList(to_print))
-    
+to_print <- supptab8_df %>%
+  DT::datatable(
+    extensions = 'Buttons',
+    options = list(dom = 'Blfrtip',
+                   buttons = c('copy', 'csv', 'excel', 'pdf', 'print'),
+                   iDisplayLength = 25,
+                   lengthMenu = list(c(10,25,50,-1),
+                                     c(10,25,50,"All")))
+  )
+
+print(htmltools::tagList(to_print))
+
 cat("\n")
   cat(' \n \n') ### this is the key!
   
